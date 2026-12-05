@@ -7,7 +7,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;900&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.15.2/dist/mqtt.min.js"></script>
   <style>
     :root {
       --bg: #090b10;
@@ -41,7 +40,6 @@
     }
 
     .container { max-width: 520px; margin: 0 auto; }
-
     header { text-align: center; padding: 14px 0 22px; }
 
     .logo-badge {
@@ -72,7 +70,6 @@
     }
 
     .hidden { display: none !important; }
-
     .choice-grid { display: grid; gap: 14px; margin-top: 8px; }
 
     .choice-btn {
@@ -169,7 +166,6 @@
     .btn-gold { background: linear-gradient(135deg, var(--gold), #d97706); color: #090b10; }
     .btn-emerald { background: linear-gradient(135deg, var(--emerald), #059669); color: #06281e; }
     .btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
-
     .btn-sm { padding: 8px 12px; font-size: 0.82rem; width: auto; border-radius: 10px; }
 
     .row { display: flex; gap: 10px; align-items: center; }
@@ -339,7 +335,6 @@
 
     .role-big-title { font-size: 2rem; font-weight: 900; margin: 12px 0 8px; }
     .role-big-desc { font-size: 0.92rem; color: #cbd5e1; max-width: 340px; }
-
     .mask-overlay { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 
     .mask-icon {
@@ -485,7 +480,7 @@
     <section id="view-mod-room" class="hidden">
       <div class="card">
         <div class="row between">
-          <span class="status-pill" id="mod-conn-pill">🟡 در حال اتصال به سرور...</span>
+          <span class="status-pill" id="mod-conn-pill">🟡 در حال اتصال...</span>
           <button class="btn btn-ghost btn-sm" onclick="closeModRoom()">بستن اتاق</button>
         </div>
 
@@ -702,24 +697,27 @@
       }
     };
 
-    // ================= MQTT BROKER CONFIG =================
-    const BROKER_URL = 'wss://broker.emqx.io:8084/mqtt';
-    const TOPIC_PREFIX = 'mafia-plus-v2/';
+    // ================= NTFY HTTPS TRANSPORT (PORT 443) =================
+    const NTFY_BASE = 'https://ntfy.sh';
+    const CHANNEL_NS = 'mafia-ir-v3-';
 
     let currentScenario = 'classic';
     let targetPlayerCount = 8;
     let roleCounts = {};
 
-    // Moderator Runtime State
-    let hostClient = null;
-    let modRoom = null; // { code, scenario, targetCount, roleIds, players, started, roundId }
+    // Moderator State
+    let hostSSE = null;
+    let seenHostMsgs = new Set();
+    let modRoom = null; // { code, uid, scenario, targetCount, roleIds, players, started, roundId }
     let modShowRoles = false;
 
-    // Player Runtime State
-    let playerClient = null;
+    // Player State
+    let playerLobbySSE = null;
+    let playerPrivSSE = null;
+    let seenPlayerMsgs = new Set();
     let playerSession = null; // { playerId, name, roomCode, role, roundId }
-    let playerJoinPollTimer = null;
-    let playerJoinAttempts = 0;
+    let playerRetryTimer = null;
+    let playerTimeoutTimer = null;
     let roleRevealed = false;
 
     // Timer State
@@ -739,13 +737,13 @@
       t.textContent = msg;
       t.classList.remove('hidden');
       clearTimeout(t._tid);
-      t._tid = setTimeout(() => t.classList.add('hidden'), 3400);
+      t._tid = setTimeout(() => t.classList.add('hidden'), 3500);
     }
 
     function getOrCreatePlayerId() {
       let id = localStorage.getItem('mafia_player_uid');
       if (!id) {
-        id = 'p_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+        id = 'p' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
         localStorage.setItem('mafia_player_uid', id);
       }
       return id;
@@ -775,6 +773,15 @@
       return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
     }
 
+    async function ntfyPost(topic, obj) {
+      const res = await fetch(`${NTFY_BASE}/${topic}`, {
+        method: 'POST',
+        body: JSON.stringify(obj)
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res;
+    }
+
     function goHome() {
       showView('view-landing');
       checkSavedSessionBanner();
@@ -796,8 +803,8 @@
     });
 
     function checkSavedSessionBanner() {
-      const savedMod = localStorage.getItem('mafia_mod_room_v2');
-      const savedPl = localStorage.getItem('mafia_player_session_v2');
+      const savedMod = localStorage.getItem('mafia_mod_room_v3');
+      const savedPl = localStorage.getItem('mafia_player_session_v3');
       const box = document.getElementById('resume-box');
       const txt = document.getElementById('resume-text');
 
@@ -815,17 +822,17 @@
     }
 
     function resumeSavedSession() {
-      const savedMod = localStorage.getItem('mafia_mod_room_v2');
+      const savedMod = localStorage.getItem('mafia_mod_room_v3');
       if (savedMod) {
         modRoom = JSON.parse(savedMod);
-        connectHostBroker(true);
+        connectHostStream(true);
         return;
       }
-      const savedPl = localStorage.getItem('mafia_player_session_v2');
+      const savedPl = localStorage.getItem('mafia_player_session_v3');
       if (savedPl) {
         playerSession = JSON.parse(savedPl);
         showView('view-player-room');
-        connectPlayerBroker();
+        connectPlayerStreams();
       }
     }
 
@@ -930,12 +937,8 @@
       }
     }
 
-    // ================= MODERATOR HOSTING (MQTT) =================
+    // ================= MODERATOR HOSTING (NTFY SSE) =================
     function createRoom() {
-      if (typeof mqtt === 'undefined') {
-        showToast('کتابخانه ارتباطی لود نشد؛ اینترنت را چک و صفحه را رفرش کنید.');
-        return;
-      }
       const roleIds = [];
       Object.entries(roleCounts).forEach(([rId, cnt]) => {
         for (let i = 0; i < cnt; i++) roleIds.push(rId);
@@ -948,6 +951,7 @@
       const code = String(Math.floor(10000 + Math.random() * 90000));
       modRoom = {
         code,
+        uid: Math.random().toString(36).slice(2, 8),
         scenario: currentScenario,
         targetCount: targetPlayerCount,
         roleIds,
@@ -955,7 +959,7 @@
         started: false,
         roundId: 0
       };
-      connectHostBroker(false);
+      connectHostStream(false);
     }
 
     function setModConnStatus(online, text) {
@@ -965,62 +969,59 @@
         : `🟡 ${escapeHtml(text)}`;
     }
 
-    function connectHostBroker(isResume) {
-      if (hostClient) {
-        try { hostClient.end(true); } catch (e) {}
+    function connectHostStream(isResume) {
+      if (hostSSE) {
+        try { hostSSE.close(); } catch (e) {}
       }
+      seenHostMsgs.clear();
 
       saveModState();
       renderModRoomUI();
       showView('view-mod-room');
       setModConnStatus(false, 'در حال اتصال به سرور...');
 
-      const clientId = 'host_' + modRoom.code + '_' + Math.random().toString(16).slice(2, 8);
-      hostClient = mqtt.connect(BROKER_URL, {
-        clientId,
-        clean: true,
-        reconnectPeriod: 3000,
-        connectTimeout: 10000
-      });
+      const hostTopic = `${CHANNEL_NS}${modRoom.code}-host`;
+      hostSSE = new EventSource(`${NTFY_BASE}/${hostTopic}/sse`);
 
-      hostClient.on('connect', () => {
-        const toHostTopic = `${TOPIC_PREFIX}${modRoom.code}/to-host`;
-        hostClient.subscribe(toHostTopic, { qos: 1 }, err => {
-          if (!err) {
-            setModConnStatus(true, 'اتاق آنلاین و آماده');
-            if (isResume) showToast('اتاق قبلی بازیابی و آنلاین شد.');
-          }
-        });
-      });
+      hostSSE.onopen = () => {
+        setModConnStatus(true, 'اتاق آنلاین و آماده');
+        if (isResume) showToast('اتاق قبلی بازیابی شد.');
+      };
 
-      hostClient.on('reconnect', () => setModConnStatus(false, 'در حال اتصال مجدد...'));
-      hostClient.on('offline', () => setModConnStatus(false, 'اتصال اینترنت قطع شد'));
-      hostClient.on('error', () => setModConnStatus(false, 'خطا در اتصال به سرور'));
+      hostSSE.onerror = () => {
+        setModConnStatus(false, 'در حال اتصال مجدد...');
+      };
 
-      hostClient.on('message', (topic, payload) => {
+      hostSSE.onmessage = e => {
         try {
-          const data = JSON.parse(payload.toString());
+          const env = JSON.parse(e.data);
+          if (env.event !== 'message' || !env.message) return;
+          if (seenHostMsgs.has(env.id)) return;
+          seenHostMsgs.add(env.id);
+
+          const data = JSON.parse(env.message);
           handleHostMessage(data);
-        } catch (e) {}
-      });
+        } catch (err) {}
+      };
     }
 
     function publishToPlayer(playerId, obj) {
-      if (!hostClient || !hostClient.connected || !modRoom) return;
-      hostClient.publish(`${TOPIC_PREFIX}${modRoom.code}/to-player/${playerId}`, JSON.stringify(obj), { qos: 1 });
+      if (!modRoom) return;
+      ntfyPost(`${CHANNEL_NS}${modRoom.code}-p-${playerId}`, { ...obj, roomUid: modRoom.uid })
+        .catch(() => showToast('خطا در ارسال پیام به بازیکن؛ اینترنت را چک کنید.'));
     }
 
     function publishLobbyState() {
-      if (!hostClient || !hostClient.connected || !modRoom) return;
-      const payload = {
+      if (!modRoom) return;
+      ntfyPost(`${CHANNEL_NS}${modRoom.code}-lobby`, {
         type: 'LOBBY_STATE',
+        roomUid: modRoom.uid,
         scenarioTitle: SCENARIOS[modRoom.scenario].title,
         targetCount: modRoom.targetCount,
         playerNames: modRoom.players.map(p => p.name),
         started: modRoom.started,
         roundId: modRoom.roundId
-      };
-      hostClient.publish(`${TOPIC_PREFIX}${modRoom.code}/lobby`, JSON.stringify(payload), { qos: 1 });
+      }).catch(() => showToast('خطا در بروزرسانی لابی؛ اینترنت را چک کنید.'));
     }
 
     function handleHostMessage(data) {
@@ -1214,16 +1215,16 @@
     }
 
     function saveModState() {
-      if (modRoom) localStorage.setItem('mafia_mod_room_v2', JSON.stringify(modRoom));
+      if (modRoom) localStorage.setItem('mafia_mod_room_v3', JSON.stringify(modRoom));
     }
 
     function closeModRoom() {
-      localStorage.removeItem('mafia_mod_room_v2');
-      if (hostClient) {
-        try { hostClient.end(true); } catch (e) {}
+      localStorage.removeItem('mafia_mod_room_v3');
+      if (hostSSE) {
+        try { hostSSE.close(); } catch (e) {}
       }
       modRoom = null;
-      hostClient = null;
+      hostSSE = null;
       stopTimer();
       goHome();
     }
@@ -1288,7 +1289,7 @@
       } catch (e) {}
     }
 
-    // ================= PLAYER LOGIC (MQTT) =================
+    // ================= PLAYER LOGIC (NTFY SSE) =================
     function openPlayerJoin() {
       const savedName = localStorage.getItem('mafia_last_name') || '';
       document.getElementById('player-name-input').value = savedName;
@@ -1296,10 +1297,6 @@
     }
 
     function joinRoom() {
-      if (typeof mqtt === 'undefined') {
-        showToast('کتابخانه ارتباطی لود نشد؛ اینترنت را چک و صفحه را رفرش کنید.');
-        return;
-      }
       const name = document.getElementById('player-name-input').value.trim();
       const code = document.getElementById('room-code-input').value.trim();
 
@@ -1308,20 +1305,20 @@
 
       localStorage.setItem('mafia_last_name', name);
       const playerId = getOrCreatePlayerId();
-      playerSession = { playerId, name, roomCode: code, role: null, roundId: 0 };
-      localStorage.setItem('mafia_player_session_v2', JSON.stringify(playerSession));
+      playerSession = { playerId, name, roomCode: code, role: null, roundId: 0, roomUid: null };
+      localStorage.setItem('mafia_player_session_v3', JSON.stringify(playerSession));
 
       showView('view-player-room');
-      connectPlayerBroker();
+      connectPlayerStreams();
     }
 
-    function connectPlayerBroker() {
+    function connectPlayerStreams() {
       if (!playerSession) return;
       const { roomCode, playerId } = playerSession;
 
       document.getElementById('player-room-code-lbl').textContent = roomCode;
       document.getElementById('player-wait-title').textContent = `در حال اتصال به اتاق ${roomCode}...`;
-      document.getElementById('player-wait-sub').textContent = 'مرحله ۱: اتصال به سرور پیام‌رسان...';
+      document.getElementById('player-wait-sub').textContent = 'در حال ارتباط با سرور...';
       document.getElementById('btn-player-retry').classList.add('hidden');
       setPlayerConnStatus('در حال اتصال به سرور...', false);
 
@@ -1332,88 +1329,107 @@
         document.getElementById('player-role-box').classList.add('hidden');
       }
 
-      if (playerClient) {
-        try { playerClient.end(true); } catch (e) {}
-      }
-      clearInterval(playerJoinPollTimer);
+      closePlayerStreamsOnly();
+      seenPlayerMsgs.clear();
 
-      const clientId = 'pl_' + playerId + '_' + Math.random().toString(16).slice(2, 6);
-      playerClient = mqtt.connect(BROKER_URL, {
-        clientId,
-        clean: true,
-        reconnectPeriod: 3000,
-        connectTimeout: 10000
-      });
+      const lobbyTopic = `${CHANNEL_NS}${roomCode}-lobby`;
+      const privTopic = `${CHANNEL_NS}${roomCode}-p-${playerId}`;
 
-      playerClient.on('connect', () => {
-        const lobbyTopic = `${TOPIC_PREFIX}${roomCode}/lobby`;
-        const privateTopic = `${TOPIC_PREFIX}${roomCode}/to-player/${playerId}`;
+      playerLobbySSE = new EventSource(`${NTFY_BASE}/${lobbyTopic}/sse?since=20s`);
+      playerPrivSSE = new EventSource(`${NTFY_BASE}/${privTopic}/sse?since=20s`);
 
-        playerClient.subscribe([lobbyTopic, privateTopic], { qos: 1 }, err => {
-          if (!err) {
-            setPlayerConnStatus('متصل به سرور؛ در حال ورود به اتاق...', false);
-            document.getElementById('player-wait-sub').textContent = 'مرحله ۲: در انتظار پاسخ گرداننده...';
-            startPollingJoin();
-          }
-        });
-      });
+      let joinedSent = false;
+      const onStreamReady = () => {
+        if (joinedSent) return;
+        joinedSent = true;
+        setPlayerConnStatus('متصل به سرور؛ در انتظار گرداننده...', false);
+        document.getElementById('player-wait-sub').textContent = 'درخواست ورود ارسال شد؛ منتظر تایید اتاق...';
+        sendJoinWithRetry();
+      };
 
-      playerClient.on('reconnect', () => setPlayerConnStatus('در حال اتصال مجدد...', false));
-      playerClient.on('offline', () => setPlayerConnStatus('اتصال اینترنت قطع شد', false));
-      playerClient.on('error', () => setPlayerConnStatus('خطا در اتصال به سرور', false));
+      playerPrivSSE.onopen = onStreamReady;
+      playerLobbySSE.onopen = () => {
+        // Trigger after tiny delay if privSSE already opened or about to open
+        setTimeout(onStreamReady, 300);
+      };
 
-      playerClient.on('message', (topic, payload) => {
+      playerPrivSSE.onerror = () => {
+        setPlayerConnStatus('اختلال در اتصال به سرور', false);
+      };
+
+      const onMsg = e => {
         try {
-          const data = JSON.parse(payload.toString());
+          const env = JSON.parse(e.data);
+          if (env.event !== 'message' || !env.message) return;
+          if (seenPlayerMsgs.has(env.id)) return;
+          seenPlayerMsgs.add(env.id);
+
+          const data = JSON.parse(env.message);
           handlePlayerMessage(data);
-        } catch (e) {}
-      });
+        } catch (err) {}
+      };
+
+      playerLobbySSE.onmessage = onMsg;
+      playerPrivSSE.onmessage = onMsg;
     }
 
     function sendJoinRequest() {
-      if (!playerClient || !playerClient.connected || !playerSession) return;
-      playerClient.publish(
-        `${TOPIC_PREFIX}${playerSession.roomCode}/to-host`,
-        JSON.stringify({ type: 'JOIN', playerId: playerSession.playerId, name: playerSession.name }),
-        { qos: 1 }
-      );
+      if (!playerSession) return Promise.resolve();
+      const { roomCode, playerId, name } = playerSession;
+      return ntfyPost(`${CHANNEL_NS}${roomCode}-host`, {
+        type: 'JOIN',
+        playerId,
+        name
+      }).catch(() => {
+        clearTimeout(playerRetryTimer);
+        clearTimeout(playerTimeoutTimer);
+        document.getElementById('player-wait-title').textContent = 'خطا در اتصال به سرور!';
+        document.getElementById('player-wait-sub').textContent = 'اینترنت خود (یا دسترسی به ntfy.sh) را بررسی کنید.';
+        document.getElementById('btn-player-retry').classList.remove('hidden');
+        setPlayerConnStatus('عدم دسترسی به سرور', false);
+      });
     }
 
-    function startPollingJoin() {
-      clearInterval(playerJoinPollTimer);
-      playerJoinAttempts = 0;
+    function sendJoinWithRetry() {
+      clearTimeout(playerRetryTimer);
+      clearTimeout(playerTimeoutTimer);
       sendJoinRequest();
 
-      playerJoinPollTimer = setInterval(() => {
-        playerJoinAttempts++;
-        if (playerJoinAttempts >= 4) {
-          clearInterval(playerJoinPollTimer);
-          document.getElementById('player-wait-title').textContent = 'اتاق پاسخ نداد!';
-          document.getElementById('player-wait-sub').textContent = 'کد اتاق را چک کنید یا مطمئن شوید صفحه گرداننده باز و آنلاین است.';
-          document.getElementById('btn-player-retry').classList.remove('hidden');
-          setPlayerConnStatus('اتاق پیدا نشد', false);
-          return;
-        }
+      playerRetryTimer = setTimeout(() => {
         sendJoinRequest();
-      }, 2500);
+      }, 3500);
+
+      playerTimeoutTimer = setTimeout(() => {
+        document.getElementById('player-wait-title').textContent = 'اتاق پاسخ نداد!';
+        document.getElementById('player-wait-sub').textContent = 'کد اتاق را چک کنید یا از گرداننده بخواهید صفحه اتاق را باز نگه دارد.';
+        document.getElementById('btn-player-retry').classList.remove('hidden');
+        setPlayerConnStatus('اتاق پیدا نشد', false);
+      }, 8500);
     }
 
     function retryPlayerJoin() {
       document.getElementById('btn-player-retry').classList.add('hidden');
       document.getElementById('player-wait-title').textContent = `تلاش مجدد برای اتاق ${playerSession.roomCode}...`;
-      document.getElementById('player-wait-sub').textContent = 'در انتظار پاسخ گرداننده...';
-      if (playerClient && playerClient.connected) {
-        startPollingJoin();
-      } else {
-        connectPlayerBroker();
-      }
+      document.getElementById('player-wait-sub').textContent = 'در حال ارسال درخواست ورود...';
+      connectPlayerStreams();
     }
 
     function handlePlayerMessage(data) {
       if (!data || !playerSession) return;
 
+      // Ignore stale messages from an earlier room on the same 5-digit code
+      if (playerSession.roomUid && data.roomUid && data.roomUid !== playerSession.roomUid) {
+        return;
+      }
+
       if (data.type === 'LOBBY_STATE') {
-        clearInterval(playerJoinPollTimer);
+        clearTimeout(playerRetryTimer);
+        clearTimeout(playerTimeoutTimer);
+        if (data.roomUid) {
+          playerSession.roomUid = data.roomUid;
+          localStorage.setItem('mafia_player_session_v3', JSON.stringify(playerSession));
+        }
+
         document.getElementById('btn-player-retry').classList.add('hidden');
         setPlayerConnStatus(`متصل به اتاق ${playerSession.roomCode}`, true);
 
@@ -1437,26 +1453,35 @@
       }
 
       if (data.type === 'GAME_STARTED') {
-        clearInterval(playerJoinPollTimer);
+        clearTimeout(playerRetryTimer);
+        clearTimeout(playerTimeoutTimer);
         setPlayerConnStatus(`متصل به اتاق ${playerSession.roomCode}`, true);
+        if (data.roomUid) playerSession.roomUid = data.roomUid;
+
         const isNewRound = playerSession.roundId !== data.roundId;
         playerSession.role = data.role;
         playerSession.roundId = data.roundId;
-        localStorage.setItem('mafia_player_session_v2', JSON.stringify(playerSession));
+        localStorage.setItem('mafia_player_session_v3', JSON.stringify(playerSession));
 
         renderPlayerRole(data.role, Boolean(data.resetMask || isNewRound));
         if (isNewRound) showToast('نقش شما دریافت شد!');
       }
 
       if (data.type === 'REJECT') {
-        clearInterval(playerJoinPollTimer);
-        localStorage.removeItem('mafia_player_session_v2');
-        if (playerClient) {
-          try { playerClient.end(true); } catch (e) {}
-        }
+        clearTimeout(playerRetryTimer);
+        clearTimeout(playerTimeoutTimer);
+        localStorage.removeItem('mafia_player_session_v3');
+        closePlayerStreamsOnly();
         showToast(data.message);
         openPlayerJoin();
       }
+    }
+
+    function closePlayerStreamsOnly() {
+      clearTimeout(playerRetryTimer);
+      clearTimeout(playerTimeoutTimer);
+      if (playerLobbySSE) { try { playerLobbySSE.close(); } catch (e) {} playerLobbySSE = null; }
+      if (playerPrivSSE) { try { playerPrivSSE.close(); } catch (e) {} playerPrivSSE = null; }
     }
 
     function setPlayerConnStatus(text, isOnline) {
@@ -1512,13 +1537,10 @@
     }
 
     function leavePlayerRoom() {
-      clearInterval(playerJoinPollTimer);
-      localStorage.removeItem('mafia_player_session_v2');
+      closePlayerStreamsOnly();
+      localStorage.removeItem('mafia_player_session_v3');
       playerSession = null;
       roleRevealed = false;
-      if (playerClient) {
-        try { playerClient.end(true); } catch (e) {}
-      }
       goHome();
     }
   </script>
