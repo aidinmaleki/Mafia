@@ -516,12 +516,15 @@
       <div id="mod-game-panel" class="hidden">
         <div class="card">
           <div class="row between">
-            <h3>پنل اختیاری گرداننده</h3>
+            <h3>پنل گرداننده</h3>
             <button class="btn btn-ghost btn-sm" id="btn-toggle-all-roles" onclick="toggleModRolesVisibility()">
-              👁 نمایش نقش‌ها
+              🙈 مخفی کردن موقت
             </button>
           </div>
-          <p class="subtitle" style="font-size: 0.8rem;">برای جلوگیری از لو رفتن صفحه، نقش‌ها به صورت پیش‌فرض مخفی هستند.</p>
+          <div class="row between mt-1">
+            <p class="subtitle" style="font-size: 0.8rem; margin:0;">هر بازیکن نقشش را ببیند، اینجا برای شما نمایش داده می‌شود.</p>
+            <span class="badge badge-neutral" id="mod-seen-counter">۰ از ۰ دیده‌اند</span>
+          </div>
 
           <div id="mod-assigned-list" class="mt-2"></div>
 
@@ -707,7 +710,7 @@
     let modLocalConfig = null;
     let modRoomData = null;
     let modPlayersData = [];
-    let modShowRoles = false;
+    let modHideTemp = false;
 
     let playerPollTimer = null;
     let playerBusy = false;
@@ -971,6 +974,7 @@
 
     function startModLoop() {
       clearInterval(modPollTimer);
+      modHideTemp = false;
       showView('view-mod-room');
       renderModRoomUI();
       syncModRoom();
@@ -1066,7 +1070,7 @@
       btn.textContent = 'در حال پخش نقش‌ها...';
       try {
         await dealRolesToDb();
-        showToast('نقش‌ها با موفقیت پخش شدند!');
+        showToast('نقش‌ها پخش شد! هر کس نقشش را ببیند برای شما نمایش داده می‌شود.');
       } catch (err) {
         showToast('خطا در شروع بازی: ' + err.message);
       } finally {
@@ -1096,7 +1100,7 @@
       await Promise.all(modPlayersData.map((p, i) =>
         sbFetch(`mafia_players?id=eq.${encodeURIComponent(p.id)}`, {
           method: 'PATCH',
-          body: JSON.stringify({ role_id: shuffled[i], alive: true })
+          body: JSON.stringify({ role_id: shuffled[i], alive: true, role_seen: false })
         })
       ));
 
@@ -1105,33 +1109,51 @@
         body: JSON.stringify({ started: true, round_id: nextRound })
       });
 
-      modShowRoles = false;
-      document.getElementById('btn-toggle-all-roles').textContent = '👁 نمایش نقش‌ها';
+      modHideTemp = false;
+      document.getElementById('btn-toggle-all-roles').textContent = '🙈 مخفی کردن موقت';
     }
 
     function toggleModRolesVisibility() {
-      modShowRoles = !modShowRoles;
-      document.getElementById('btn-toggle-all-roles').textContent = modShowRoles ? '🙈 مخفی کردن نقش‌ها' : '👁 نمایش نقش‌ها';
+      modHideTemp = !modHideTemp;
+      document.getElementById('btn-toggle-all-roles').textContent = modHideTemp ? '👁 بازگشت به نمایش' : '🙈 مخفی کردن موقت';
       renderModAssignedList();
     }
 
     function renderModAssignedList() {
       const wrap = document.getElementById('mod-assigned-list');
       wrap.innerHTML = '';
+
+      const seenCount = modPlayersData.filter(p => p.role_seen).length;
+      const total = modPlayersData.length;
+      const counter = document.getElementById('mod-seen-counter');
+      if (total > 0 && seenCount === total) {
+        counter.className = 'badge badge-citizen';
+        counter.textContent = 'همه دیدند ✅';
+      } else {
+        counter.className = 'badge badge-neutral';
+        counter.textContent = `${toPersianDigits(seenCount)} از ${toPersianDigits(total)} دیده‌اند`;
+      }
+
       modPlayersData.forEach((p, idx) => {
         const r = ROLES_DB[p.role_id];
         if (!r) return;
         const badgeCls = r.team === 'mafia' ? 'badge-mafia' : (r.team === 'citizen' ? 'badge-citizen' : 'badge-independent');
+
+        let statusHtml = '';
+        if (modHideTemp) {
+          statusHtml = `<span class="badge badge-neutral">مخفی موقت</span>`;
+        } else if (p.role_seen) {
+          statusHtml = `<span class="badge ${badgeCls}">${r.name}</span> <span style="font-size:0.74rem; color:var(--emerald);">✓ دید</span>`;
+        } else {
+          statusHtml = `<span class="badge badge-neutral">⏳ هنوز نقشش را ندیده</span>`;
+        }
+
         const el = document.createElement('div');
         el.className = 'player-item' + (!p.alive ? ' dead' : '');
         el.innerHTML = `
           <div>
             <strong>${toPersianDigits(idx + 1)}. ${escapeHtml(p.name)}</strong>
-            <div class="mt-1">
-              ${modShowRoles
-                ? `<span class="badge ${badgeCls}">${r.name}</span>`
-                : `<span class="badge badge-neutral">نقش مخفی است</span>`}
-            </div>
+            <div class="mt-1 row" style="gap:6px; flex-wrap:wrap;">${statusHtml}</div>
           </div>
           <button class="btn btn-ghost btn-sm" onclick="togglePlayerAlive('${p.id}', ${!p.alive})">
             ${p.alive ? '🟢 زنده' : '💀 حذف‌شده'}
@@ -1266,12 +1288,13 @@
             room_code: code,
             player_id: playerId,
             name,
-            alive: true
+            alive: true,
+            role_seen: false
           })
         });
 
         localStorage.setItem('mafia_last_name', name);
-        playerSession = { playerId, name, roomCode: code, roundId: 0, roleId: null };
+        playerSession = { playerId, name, roomCode: code, roundId: 0, roleId: null, roleSeen: false };
         localStorage.setItem('mafia_pl_sb', JSON.stringify(playerSession));
 
         showView('view-player-room');
@@ -1291,6 +1314,16 @@
       playerPollTimer = setInterval(syncPlayerRoom, 2000);
     }
 
+    async function markRoleAsSeenOnServer() {
+      if (!playerSession) return;
+      try {
+        await sbFetch(`mafia_players?id=eq.${encodeURIComponent(playerSession.roomCode + '_' + playerSession.playerId)}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ role_seen: true })
+        });
+      } catch (e) {}
+    }
+
     async function syncPlayerRoom() {
       if (!playerSession || playerBusy) return;
       playerBusy = true;
@@ -1298,7 +1331,7 @@
         const code = playerSession.roomCode;
         const [rooms, players] = await Promise.all([
           sbFetch(`mafia_rooms?code=eq.${code}&select=*`),
-          sbFetch(`mafia_players?room_code=eq.${code}&select=player_id,name,role_id,alive&order=joined_at.asc`)
+          sbFetch(`mafia_players?room_code=eq.${code}&select=player_id,name,role_id,alive,role_seen&order=joined_at.asc`)
         ]);
 
         if (!rooms || rooms.length === 0) {
@@ -1335,15 +1368,17 @@
           const isNewRound = playerSession.roundId !== room.round_id;
           playerSession.roundId = room.round_id;
           playerSession.roleId = me.role_id;
+          if (isNewRound) {
+            roleRevealed = false;
+            playerSession.roleSeen = false;
+            showToast('نقش شما دریافت شد!');
+          } else if (playerSession.roleSeen && !me.role_seen) {
+            markRoleAsSeenOnServer();
+          }
           localStorage.setItem('mafia_pl_sb', JSON.stringify(playerSession));
 
           document.getElementById('player-waiting-box').classList.add('hidden');
           document.getElementById('player-role-box').classList.remove('hidden');
-
-          if (isNewRound) {
-            roleRevealed = false;
-            showToast('نقش شما دریافت شد!');
-          }
           updateSecretCardUI(ROLES_DB[me.role_id]);
         }
       } catch (err) {
@@ -1362,6 +1397,12 @@
       if (!playerSession || !playerSession.roleId) return;
       roleRevealed = !roleRevealed;
       updateSecretCardUI(ROLES_DB[playerSession.roleId]);
+
+      if (roleRevealed && !playerSession.roleSeen) {
+        playerSession.roleSeen = true;
+        localStorage.setItem('mafia_pl_sb', JSON.stringify(playerSession));
+        markRoleAsSeenOnServer();
+      }
     }
 
     function updateSecretCardUI(role) {
