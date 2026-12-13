@@ -6,21 +6,20 @@
   <meta name="author" content="Aidin" />
   <title>مافیا پلاس | گرداننده و پخش نقش</title>
 
-  <link rel="manifest" href="manifest.json?v=2" />
+  <link rel="manifest" href="manifest.json?v=3" />
   <meta name="theme-color" content="#05070d" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="مافیا پلاس" />
 
-  <link rel="icon" href="logo.png?v=5" />
-  <link rel="shortcut icon" href="logo.png?v=5" />
-  <link rel="apple-touch-icon" href="logo.png?v=5" />
-  <link rel="apple-touch-icon" sizes="180x180" href="logo.png?v=5" />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=6" />
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png?v=6" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=6" />
 
   <meta property="og:title" content="مافیا پلاس | گرداننده و پخش نقش" />
   <meta property="og:description" content="ساخت اتاق، پخش تصادفی نقش‌ها و مدیریت آسان بازی مافیا" />
-  <meta property="og:image" content="https://aidinmaleki.github.io/Mafia/logo.png" />
+  <meta property="og:image" content="https://aidinmaleki.github.io/Mafia/android-chrome-512x512.png" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -657,6 +656,11 @@
 
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
+    .install-wrap {
+      margin-top: 14px;
+      text-align: center;
+    }
+
     .app-footer {
       margin-top: 26px;
       padding: 14px 0 4px;
@@ -739,7 +743,7 @@
         <div>
           <div class="header-brand-row">
             <div class="brand-logo-wrap">
-              <img class="app-logo-img" src="logo.png?v=5" alt="لوگوی مافیا پلاس" onerror="resolveLogoFallback()" />
+              <img class="app-logo-img" src="android-chrome-192x192.png?v=6" alt="لوگوی مافیا پلاس" onerror="resolveLogoFallback()" />
             </div>
             <h1>مافیا <span>پلاس</span></h1>
           </div>
@@ -779,6 +783,10 @@
             </div>
           </button>
         </div>
+
+        <div id="pwa-install-wrap" class="install-wrap hidden">
+          <button class="btn btn-ghost btn-sm" onclick="triggerPwaInstall()">📲 نصب اپلیکیشن روی گوشی</button>
+        </div>
       </section>
 
       <!-- 2. MODERATOR SETUP VIEW -->
@@ -786,7 +794,7 @@
         <div class="card">
           <div class="row between">
             <div class="title-with-logo">
-              <span class="mini-logo-badge"><img class="app-logo-img" src="logo.png?v=5" alt="" /></span>
+              <span class="mini-logo-badge"><img class="app-logo-img" src="android-chrome-192x192.png?v=6" alt="" /></span>
               <h3>تنظیمات اتاق بازی</h3>
             </div>
             <button class="btn btn-ghost btn-sm" onclick="goHome()">بازگشت</button>
@@ -827,7 +835,7 @@
         <div class="card">
           <div class="row between">
             <div class="title-with-logo">
-              <span class="mini-logo-badge"><img class="app-logo-img" src="logo.png?v=5" alt="" /></span>
+              <span class="mini-logo-badge"><img class="app-logo-img" src="android-chrome-192x192.png?v=6" alt="" /></span>
               <span class="status-pill" id="mod-conn-pill"><span class="dot-live"></span> متصل به دیتابیس</span>
             </div>
             <button class="btn btn-ghost btn-sm" onclick="closeModRoom()">بستن اتاق</button>
@@ -863,7 +871,7 @@
           <div class="card">
             <div class="row between">
               <div class="title-with-logo">
-                <span class="mini-logo-badge"><img class="app-logo-img" src="logo.png?v=5" alt="" /></span>
+                <span class="mini-logo-badge"><img class="app-logo-img" src="android-chrome-192x192.png?v=6" alt="" /></span>
                 <h3>پنل گرداننده</h3>
               </div>
               <button class="btn btn-ghost btn-sm" id="btn-toggle-all-roles" onclick="toggleModRolesVisibility()">
@@ -905,7 +913,7 @@
         <div class="card">
           <div class="row between">
             <div class="title-with-logo">
-              <span class="mini-logo-badge"><img class="app-logo-img" src="logo.png?v=5" alt="" /></span>
+              <span class="mini-logo-badge"><img class="app-logo-img" src="android-chrome-192x192.png?v=6" alt="" /></span>
               <h3>ورود به اتاق بازی</h3>
             </div>
             <button class="btn btn-ghost btn-sm" onclick="goHome()">بازگشت</button>
@@ -932,7 +940,7 @@
         <div class="card">
           <div class="row between">
             <div class="title-with-logo">
-              <span class="mini-logo-badge"><img class="app-logo-img" src="logo.png?v=5" alt="" /></span>
+              <span class="mini-logo-badge"><img class="app-logo-img" src="android-chrome-192x192.png?v=6" alt="" /></span>
               <span class="status-pill" id="player-conn-status"><span class="dot-live"></span> متصل به اتاق</span>
             </div>
             <button class="btn btn-ghost btn-sm" onclick="leavePlayerRoom()">خروج</button>
@@ -979,7 +987,7 @@
     const SUPABASE_URL = 'https://rdeavzkxcnnsqnyzetyj.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_IMHCK-FeJjcBjrPdJr48fw_I8hUbvhJ';
 
-    const LOGO_CANDIDATES = ['logo.png', 'logo.jpg', 'logo.jpeg', 'Logo.png', 'Logo.jpg', 'logo.webp'];
+    const LOGO_CANDIDATES = ['android-chrome-192x192.png', 'logo.png', 'logo.jpg', 'logo.jpeg', 'Logo.png', 'Logo.jpg'];
     let logoProbeStarted = false;
 
     function resolveLogoFallback() {
@@ -991,16 +999,49 @@
           document.querySelectorAll('.brand-logo-wrap, .mini-logo-badge').forEach(el => { el.style.display = 'none'; });
           return;
         }
-        const candidate = LOGO_CANDIDATES[idx++] + '?v=5';
+        const candidate = LOGO_CANDIDATES[idx++] + '?v=6';
         const probe = new Image();
         probe.onload = () => {
           document.querySelectorAll('img.app-logo-img').forEach(img => { img.src = candidate; });
-          document.querySelectorAll("link[rel*='icon']").forEach(link => { link.href = candidate; });
         };
         probe.onerror = tryNext;
         probe.src = candidate;
       };
       tryNext();
+    }
+
+    // Service Worker & PWA Install Prompt
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js?v=1', { scope: '/Mafia/' }).catch(() => {});
+      });
+    }
+
+    let deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const wrap = document.getElementById('pwa-install-wrap');
+      if (wrap) wrap.classList.remove('hidden');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      const wrap = document.getElementById('pwa-install-wrap');
+      if (wrap) wrap.classList.add('hidden');
+      showToast('برنامه با موفقیت نصب شد!');
+    });
+
+    async function triggerPwaInstall() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      try {
+        const res = await deferredInstallPrompt.userChoice;
+        if (res.outcome === 'accepted') {
+          document.getElementById('pwa-install-wrap').classList.add('hidden');
+        }
+      } catch (e) {}
+      deferredInstallPrompt = null;
     }
 
     const ROLES_DB = {
