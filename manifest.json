@@ -1,4 +1,5 @@
 {
+  "id": "/Mafia/",
   "name": "مافیا پلاس",
   "short_name": "مافیا پلاس",
   "description": "دستیار آنلاین مافیا حضوری - ساخت اتاق و پخش نقش",
@@ -10,13 +11,15 @@
   "theme_color": "#05070d",
   "icons": [
     {
-      "src": "/Mafia/logo.png",
-      "sizes": "192x192 512x512 1024x1024",
+      "src": "/Mafia/android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/Mafia/logo.jpg",
-      "sizes": "192x192 512x512 1024x1024",
+      "src": "/Mafia/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any"
     }
   ]
