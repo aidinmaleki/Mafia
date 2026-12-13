@@ -5,6 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="author" content="Aidin" />
   <title>مافیا پلاس | گرداننده و پخش نقش</title>
+
+  <!-- تنظیمات نصب وب‌اپلیکیشن (PWA) برای اندروید و آیفون -->
+  <link rel="manifest" href="manifest.json?v=1" />
+  <meta name="theme-color" content="#05070d" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="مافیا پلاس" />
+
+  <!-- آیکون تب مرورگر و آیکون نصب صفحه اصلی آیفون -->
+  <link rel="icon" href="logo.png?v=4" />
+  <link rel="shortcut icon" href="logo.png?v=4" />
+  <link rel="apple-touch-icon" href="logo.png?v=4" />
+  <link rel="apple-touch-icon" sizes="180x180" href="logo.png?v=4" />
+
+  <meta property="og:title" content="مافیا پلاس | گرداننده و پخش نقش" />
+  <meta property="og:description" content="ساخت اتاق، پخش تصادفی نقش‌ها و مدیریت آسان بازی مافیا" />
+  <meta property="og:image" content="https://aidinmaleki.github.io/Mafia/logo.png" />
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -47,7 +66,7 @@
       position: relative;
     }
 
-    /* Ambient Liquid Orbs Behind Glass */
+    /* Ambient Liquid Orbs */
     .liquid-bg {
       position: fixed;
       inset: 0;
@@ -122,6 +141,64 @@
 
     header { text-align: center; padding: 14px 0 22px; }
 
+    .header-brand-row {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+
+    .brand-logo-wrap {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 8px 24px rgba(251, 44, 86, 0.3), 0 0 16px rgba(251, 191, 36, 0.2);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      padding: 3px;
+    }
+
+    .brand-logo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .mini-logo-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      box-shadow: 0 2px 10px rgba(251, 44, 86, 0.22);
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      padding: 2px;
+    }
+
+    .mini-logo-badge img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .title-with-logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     .logo-badge {
       display: inline-flex;
       align-items: center;
@@ -136,7 +213,7 @@
       border-radius: 999px;
       font-size: 0.8rem;
       font-weight: 700;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
 
     h1 {
@@ -316,7 +393,6 @@
     .mt-2 { margin-top: 14px; }
     .mt-3 { margin-top: 20px; }
 
-    /* Tabs & Count Pills */
     .tabs {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -369,7 +445,6 @@
       color: #090b10;
     }
 
-    /* Role Rows */
     .role-row {
       display: flex;
       align-items: center;
@@ -483,7 +558,6 @@
 
     .player-item.dead { opacity: 0.45; text-decoration: line-through; }
 
-    /* Liquid Glass Secret Card */
     .secret-card {
       position: relative;
       min-height: 270px;
@@ -592,7 +666,6 @@
 
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
-    /* Subtle Liquid Glass Signature Footer */
     .app-footer {
       margin-top: 26px;
       padding: 14px 0 4px;
@@ -671,8 +744,15 @@
   <div class="container">
     <div class="main-content">
       <header>
-        <div class="logo-badge">🎭 دستیار آنلاین مافیا حضوری</div>
-        <h1>مافیا <span>پلاس</span></h1>
+        <div class="logo-badge">دستیار آنلاین مافیا حضوری</div>
+        <div>
+          <div class="header-brand-row">
+            <div class="brand-logo-wrap">
+              <img class="app-logo-img" src="logo.png?v=4" alt="لوگوی مافیا پلاس" onerror="resolveLogoFallback()" />
+            </div>
+            <h1>مافیا <span>پلاس</span></h1>
+          </div>
+        </div>
         <p class="subtitle">ساخت اتاق، پخش تصادفی نقش‌ها و مدیریت آسان بازی</p>
       </header>
 
@@ -714,7 +794,10 @@
       <section id="view-mod-setup" class="hidden">
         <div class="card">
           <div class="row between">
-            <h3>تنظیمات اتاق بازی</h3>
+            <div class="title-with-logo">
+              <span class="mini-logo-badge"><img class="app-logo-img" src="logo.png?v=4" alt="" /></span>
+              <h3>تنظیمات اتاق بازی</h3>
+            </div>
             <button class="btn btn-ghost btn-sm" onclick="goHome()">بازگشت</button>
           </div>
 
@@ -752,7 +835,10 @@
       <section id="view-mod-room" class="hidden">
         <div class="card">
           <div class="row between">
-            <span class="status-pill" id="mod-conn-pill"><span class="dot-live"></span> متصل به دیتابیس</span>
+            <div class="title-with-logo">
+              <span class="mini-logo-badge"><img class="app-logo-img" src="logo.png?v=4" alt="" /></span>
+              <span class="status-pill" id="mod-conn-pill"><span class="dot-live"></span> متصل به دیتابیس</span>
+            </div>
             <button class="btn btn-ghost btn-sm" onclick="closeModRoom()">بستن اتاق</button>
           </div>
 
@@ -785,7 +871,10 @@
         <div id="mod-game-panel" class="hidden">
           <div class="card">
             <div class="row between">
-              <h3>پنل گرداننده</h3>
+              <div class="title-with-logo">
+                <span class="mini-logo-badge"><img class="app-logo-img" src="logo.png?v=4" alt="" /></span>
+                <h3>پنل گرداننده</h3>
+              </div>
               <button class="btn btn-ghost btn-sm" id="btn-toggle-all-roles" onclick="toggleModRolesVisibility()">
                 🙈 مخفی کردن موقت
               </button>
@@ -824,7 +913,10 @@
       <section id="view-player-join" class="hidden">
         <div class="card">
           <div class="row between">
-            <h3>ورود به اتاق بازی</h3>
+            <div class="title-with-logo">
+              <span class="mini-logo-badge"><img class="app-logo-img" src="logo.png?v=4" alt="" /></span>
+              <h3>ورود به اتاق بازی</h3>
+            </div>
             <button class="btn btn-ghost btn-sm" onclick="goHome()">بازگشت</button>
           </div>
 
@@ -848,7 +940,10 @@
       <section id="view-player-room" class="hidden">
         <div class="card">
           <div class="row between">
-            <span class="status-pill" id="player-conn-status"><span class="dot-live"></span> متصل به اتاق</span>
+            <div class="title-with-logo">
+              <span class="mini-logo-badge"><img class="app-logo-img" src="logo.png?v=4" alt="" /></span>
+              <span class="status-pill" id="player-conn-status"><span class="dot-live"></span> متصل به اتاق</span>
+            </div>
             <button class="btn btn-ghost btn-sm" onclick="leavePlayerRoom()">خروج</button>
           </div>
 
@@ -892,6 +987,31 @@
   <script>
     const SUPABASE_URL = 'https://rdeavzkxcnnsqnyzetyj.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_IMHCK-FeJjcBjrPdJr48fw_I8hUbvhJ';
+
+    const LOGO_CANDIDATES = ['logo.png', 'logo.jpg', 'logo.jpeg', 'Logo.png', 'Logo.jpg', 'logo.webp'];
+    let logoProbeStarted = false;
+
+    function resolveLogoFallback() {
+      if (logoProbeStarted) return;
+      logoProbeStarted = true;
+      let idx = 1;
+      const tryNext = () => {
+        if (idx >= LOGO_CANDIDATES.length) {
+          document.querySelectorAll('.brand-logo-wrap, .mini-logo-badge').forEach(el => { el.style.display = 'none'; });
+          showToast('فایل عکس لوگو (logo.png یا logo.jpg) در گیت‌هاب پیدا نشد!');
+          return;
+        }
+        const candidate = LOGO_CANDIDATES[idx++] + '?v=4';
+        const probe = new Image();
+        probe.onload = () => {
+          document.querySelectorAll('img.app-logo-img').forEach(img => { img.src = candidate; });
+          document.querySelectorAll("link[rel*='icon']").forEach(link => { link.href = candidate; });
+        };
+        probe.onerror = tryNext;
+        probe.src = candidate;
+      };
+      tryNext();
+    }
 
     const ROLES_DB = {
       c_godfather:   { name: 'رئیس مافیا', team: 'mafia', unique: true, desc: 'رهبر مافیا؛ استعلام او برای کارآگاه منفی (شهروند) است.' },
