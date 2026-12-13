@@ -1,24 +1,22 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" style="background-color:#05070d;">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="author" content="Aidin" />
   <title>مافیا پلاس | گرداننده و پخش نقش</title>
 
-  <!-- تنظیمات نصب وب‌اپلیکیشن (PWA) برای اندروید و آیفون -->
-  <link rel="manifest" href="manifest.json?v=1" />
+  <link rel="manifest" href="manifest.json?v=2" />
   <meta name="theme-color" content="#05070d" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="مافیا پلاس" />
 
-  <!-- آیکون تب مرورگر و آیکون نصب صفحه اصلی آیفون -->
-  <link rel="icon" href="logo.png?v=4" />
-  <link rel="shortcut icon" href="logo.png?v=4" />
-  <link rel="apple-touch-icon" href="logo.png?v=4" />
-  <link rel="apple-touch-icon" sizes="180x180" href="logo.png?v=4" />
+  <link rel="icon" href="logo.png?v=5" />
+  <link rel="shortcut icon" href="logo.png?v=5" />
+  <link rel="apple-touch-icon" href="logo.png?v=5" />
+  <link rel="apple-touch-icon" sizes="180x180" href="logo.png?v=5" />
 
   <meta property="og:title" content="مافیا پلاس | گرداننده و پخش نقش" />
   <meta property="og:description" content="ساخت اتاق، پخش تصادفی نقش‌ها و مدیریت آسان بازی مافیا" />
@@ -26,13 +24,15 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;900&display=swap" rel="stylesheet"></noscript>
+
   <style>
     :root {
       --bg: #05070d;
-      --glass: linear-gradient(145deg, rgba(255, 255, 255, 0.095) 0%, rgba(255, 255, 255, 0.03) 100%);
-      --glass-strong: linear-gradient(145deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.045) 100%);
-      --glass-dark: rgba(8, 11, 19, 0.48);
+      --glass: linear-gradient(145deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.035) 100%);
+      --glass-strong: linear-gradient(145deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.05) 100%);
+      --glass-dark: rgba(8, 11, 19, 0.55);
       --border: rgba(255, 255, 255, 0.15);
       --border-soft: rgba(255, 255, 255, 0.1);
       --specular: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
@@ -52,11 +52,15 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    body {
-      font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
-      background-color: var(--bg);
+    html, body {
+      background-color: #05070d;
       color: var(--text);
+    }
+
+    body {
+      font-family: 'Vazirmatn', Tahoma, system-ui, -apple-system, sans-serif;
       min-height: 100vh;
+      min-height: 100dvh;
       line-height: 1.6;
       padding: 16px;
       padding-bottom: 28px;
@@ -66,7 +70,6 @@
       position: relative;
     }
 
-    /* Ambient Liquid Orbs */
     .liquid-bg {
       position: fixed;
       inset: 0;
@@ -74,21 +77,20 @@
       overflow: hidden;
       pointer-events: none;
       background:
-        radial-gradient(circle at 50% 0%, rgba(92, 22, 65, 0.32), transparent 55%),
-        radial-gradient(circle at 80% 90%, rgba(16, 40, 82, 0.38), transparent 55%);
+        radial-gradient(circle at 50% 0%, rgba(92, 22, 65, 0.34), transparent 55%),
+        radial-gradient(circle at 80% 90%, rgba(16, 40, 82, 0.4), transparent 55%);
     }
 
     .orb {
       position: absolute;
       border-radius: 50%;
-      filter: blur(72px);
-      opacity: 0.55;
-      will-change: transform;
+      filter: blur(48px);
+      opacity: 0.52;
     }
 
     .orb-1 {
-      width: 310px;
-      height: 310px;
+      width: 280px;
+      height: 280px;
       top: -70px;
       right: -80px;
       background: radial-gradient(circle, rgba(225, 29, 72, 0.65), rgba(136, 19, 55, 0.15));
@@ -96,17 +98,17 @@
     }
 
     .orb-2 {
-      width: 280px;
-      height: 280px;
+      width: 250px;
+      height: 250px;
       bottom: 6%;
-      left: -90px;
+      left: -80px;
       background: radial-gradient(circle, rgba(59, 130, 246, 0.48), rgba(79, 70, 229, 0.12));
       animation: floatOrb2 22s ease-in-out infinite alternate;
     }
 
     .orb-3 {
-      width: 230px;
-      height: 230px;
+      width: 210px;
+      height: 210px;
       top: 44%;
       right: 12%;
       background: radial-gradient(circle, rgba(245, 158, 11, 0.28), rgba(225, 29, 72, 0.08));
@@ -114,16 +116,16 @@
     }
 
     @keyframes floatOrb1 {
-      0%   { transform: translate(0, 0) scale(1); }
-      100% { transform: translate(-45px, 65px) scale(1.14); }
+      0%   { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(-40px, 55px, 0) scale(1.12); }
     }
     @keyframes floatOrb2 {
-      0%   { transform: translate(0, 0) scale(1); }
-      100% { transform: translate(55px, -55px) scale(1.12); }
+      0%   { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(45px, -45px, 0) scale(1.1); }
     }
     @keyframes floatOrb3 {
-      0%   { transform: translate(0, 0) scale(0.95); }
-      100% { transform: translate(-35px, -40px) scale(1.15); }
+      0%   { transform: translate3d(0, 0, 0) scale(0.95); }
+      100% { transform: translate3d(-30px, -35px, 0) scale(1.12); }
     }
 
     .container {
@@ -204,8 +206,8 @@
       align-items: center;
       gap: 8px;
       background: rgba(255, 255, 255, 0.08);
-      -webkit-backdrop-filter: blur(18px) saturate(160%);
-      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(14px) saturate(150%);
+      backdrop-filter: blur(14px) saturate(150%);
       border: 1px solid rgba(255, 255, 255, 0.2);
       box-shadow: var(--specular), 0 8px 24px rgba(0, 0, 0, 0.25);
       color: #fecdd3;
@@ -223,25 +225,20 @@
       text-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
     }
 
-    h1 span {
-      background: linear-gradient(135deg, #ff4d79, #fb2c56);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
+    h1 span { color: var(--crimson); }
 
     .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
 
-    /* Liquid Glass Card */
     .card {
       position: relative;
       background: var(--glass);
-      -webkit-backdrop-filter: blur(26px) saturate(180%);
-      backdrop-filter: blur(26px) saturate(180%);
+      -webkit-backdrop-filter: blur(16px) saturate(160%);
+      backdrop-filter: blur(16px) saturate(160%);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 18px;
       margin-bottom: 14px;
-      box-shadow: var(--specular), 0 20px 45px rgba(0, 0, 0, 0.45);
+      box-shadow: var(--specular), 0 18px 40px rgba(0, 0, 0, 0.45);
     }
 
     .hidden { display: none !important; }
@@ -250,8 +247,8 @@
     .choice-btn {
       position: relative;
       background: var(--glass);
-      -webkit-backdrop-filter: blur(24px) saturate(175%);
-      backdrop-filter: blur(24px) saturate(175%);
+      -webkit-backdrop-filter: blur(16px) saturate(160%);
+      backdrop-filter: blur(16px) saturate(160%);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 22px 18px;
@@ -307,8 +304,6 @@
     input[type="text"], input[type="tel"] {
       width: 100%;
       background: var(--glass-dark);
-      -webkit-backdrop-filter: blur(14px);
-      backdrop-filter: blur(14px);
       border: 1px solid var(--border);
       box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 -1px 0 rgba(255, 255, 255, 0.08);
       color: var(--text);
@@ -333,7 +328,6 @@
       direction: ltr;
     }
 
-    /* Liquid Glass Buttons */
     .btn {
       width: 100%;
       padding: 13px 16px;
@@ -343,8 +337,6 @@
       font-size: 0.98rem;
       font-weight: 700;
       cursor: pointer;
-      -webkit-backdrop-filter: blur(16px) saturate(160%);
-      backdrop-filter: blur(16px) saturate(160%);
       transition: opacity 0.15s, transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s;
       display: inline-flex;
       align-items: center;
@@ -516,7 +508,6 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      backdrop-filter: blur(8px);
     }
 
     .badge-citizen { background: rgba(52, 211, 153, 0.16); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.4); }
@@ -563,8 +554,8 @@
       min-height: 270px;
       border-radius: 24px;
       background: linear-gradient(155deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.03) 100%);
-      -webkit-backdrop-filter: blur(24px) saturate(180%);
-      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      backdrop-filter: blur(18px) saturate(160%);
       border: 1px solid rgba(255, 255, 255, 0.22);
       box-shadow: var(--specular), 0 20px 44px rgba(0, 0, 0, 0.45);
       display: flex;
@@ -627,9 +618,9 @@
       bottom: 20px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(18, 24, 38, 0.78);
-      -webkit-backdrop-filter: blur(20px) saturate(180%);
-      backdrop-filter: blur(20px) saturate(180%);
+      background: rgba(18, 24, 38, 0.86);
+      -webkit-backdrop-filter: blur(16px) saturate(160%);
+      backdrop-filter: blur(16px) saturate(160%);
       border: 1px solid rgba(255, 255, 255, 0.2);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 12px 32px rgba(0, 0, 0, 0.55);
       color: white;
@@ -748,7 +739,7 @@
         <div>
           <div class="header-brand-row">
             <div class="brand-logo-wrap">
-              <img class="app-logo-img" src="logo.png?v=4" alt="لوگوی مافیا پلاس" onerror="resolveLogoFallback()" />
+              <img class="app-logo-img" src="logo.png?v=5" alt="لوگوی مافیا پلاس" onerror="resolveLogoFallback()" />
             </div>
             <h1>مافیا <span>پلاس</span></h1>
           </div>
@@ -795,7 +786,7 @@
         <div class="card">
           <div class="row between">
             <div class="title-with-logo">
-              <span class="mini-logo-badge"><img class="app-logo-img" src="logo.png?v=4" alt="" /></span>
+              <span class="mini-logo-badge"><img class="app-logo-img" src="logo.png?v=5" alt="" /></span>
               <h3>تنظیمات اتاق بازی</h3>
             </div>
             <button class="btn btn-ghost btn-sm" onclick="goHome()">بازگشت</button>
@@ -836,7 +827,7 @@
         <div class="card">
           <div class="row between">
             <div class="title-with-logo">
-              <span class="mini-logo-badge"><img class="app-logo-img" src="logo.png?v=4" alt="" /></span>
+              <span class="mini-logo-badge"><img class="app-logo-img" src="logo.png?v=5" alt="" /></span>
               <span class="status-pill" id="mod-conn-pill"><span class="dot-live"></span> متصل به دیتابیس</span>
             </div>
             <button class="btn btn-ghost btn-sm" onclick="closeModRoom()">بستن اتاق</button>
@@ -872,7 +863,7 @@
           <div class="card">
             <div class="row between">
               <div class="title-with-logo">
-                <span class="mini-logo-badge"><img class="app-logo-img" src="logo.png?v=4" alt="" /></span>
+                <span class="mini-logo-badge"><img class="app-logo-img" src="logo.png?v=5" alt="" /></span>
                 <h3>پنل گرداننده</h3>
               </div>
               <button class="btn btn-ghost btn-sm" id="btn-toggle-all-roles" onclick="toggleModRolesVisibility()">
@@ -914,7 +905,7 @@
         <div class="card">
           <div class="row between">
             <div class="title-with-logo">
-              <span class="mini-logo-badge"><img class="app-logo-img" src="logo.png?v=4" alt="" /></span>
+              <span class="mini-logo-badge"><img class="app-logo-img" src="logo.png?v=5" alt="" /></span>
               <h3>ورود به اتاق بازی</h3>
             </div>
             <button class="btn btn-ghost btn-sm" onclick="goHome()">بازگشت</button>
@@ -941,7 +932,7 @@
         <div class="card">
           <div class="row between">
             <div class="title-with-logo">
-              <span class="mini-logo-badge"><img class="app-logo-img" src="logo.png?v=4" alt="" /></span>
+              <span class="mini-logo-badge"><img class="app-logo-img" src="logo.png?v=5" alt="" /></span>
               <span class="status-pill" id="player-conn-status"><span class="dot-live"></span> متصل به اتاق</span>
             </div>
             <button class="btn btn-ghost btn-sm" onclick="leavePlayerRoom()">خروج</button>
@@ -998,10 +989,9 @@
       const tryNext = () => {
         if (idx >= LOGO_CANDIDATES.length) {
           document.querySelectorAll('.brand-logo-wrap, .mini-logo-badge').forEach(el => { el.style.display = 'none'; });
-          showToast('فایل عکس لوگو (logo.png یا logo.jpg) در گیت‌هاب پیدا نشد!');
           return;
         }
-        const candidate = LOGO_CANDIDATES[idx++] + '?v=4';
+        const candidate = LOGO_CANDIDATES[idx++] + '?v=5';
         const probe = new Image();
         probe.onload = () => {
           document.querySelectorAll('img.app-logo-img').forEach(img => { img.src = candidate; });
